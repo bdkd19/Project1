@@ -1,4 +1,0 @@
-App version 1
-App version 2
-App version 3
-BUG Resolved

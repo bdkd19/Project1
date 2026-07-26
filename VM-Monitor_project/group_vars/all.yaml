@@ -1,0 +1,5 @@
+smtp_server: "smtp.gmail.com"
+smtp_port: 587
+email_user: "bhupesh.dangi32@gmail.com"
+email_pass: "hadr wlqe rxqm nbpb"
+alert_recipient: "bhupeshdangi50@gmail.com"

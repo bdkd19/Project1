@@ -1,0 +1,24 @@
+- name: Send VM report
+  hosts: localhost
+  vars:
+    vminfo_collected: >-
+      {{
+        hostvars |
+        dict2items |
+        selectattr('value.vm_info', 'defined') |
+        map(attribute='value.vm_info') |
+        list
+      }}
+    timestamp: "{{ ansible_date_time.date }} {{ ansible_date_time.time }}"
+    subject_line: " VM Report - {{ ansible_date_time.date }} {{ ansible_date_time.hour }}:{{ansible_date_time.minute }}"
+  tasks:
+    - name: Send HTML report via email
+      mail:
+        host: "{{ smtp_server }}"
+        port: "{{ smtp_port }}"
+        username: "{{ email_user }}"
+        password: "{{ email_pass }}"
+        to: "{{ alert_recipient }}"
+        subject: "{{ subject_line }}"
+        body: "{{ lookup('template', 'templates/email_report.html.j2') }}"
+        subtype: html

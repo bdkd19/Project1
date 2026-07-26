@@ -1,0 +1,35 @@
+- name: Collect VM information
+  hosts: web
+  tasks:
+    - name: Install sysstat (for mpstat)
+      apt:
+        name: sysstat
+        state: present
+      when: ansible_os_family == "Debian"
+
+    - name: Install sysstat (for redhat/centos)
+      yum: 
+        name: sysstat
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    - name: Get CPU usage via mpstat
+      shell: "mpstat 1 1 | awk '/Average/ && $NF ~ /[0-9.]+/ {print 100 - $NF}'"
+      register: cpu_usage
+
+    - name: Get Memory Usage
+      shell: "free | awk '/Mem/{printf(\"%.2f\", $3/$2 * 100.0)}'" #Memory Usage % = (Used Memory / Total Memory) × 100
+      register: mem_usage
+
+    - name: Get Disk Usage
+      shell: "df / | awk 'NR==2 {print $5}' | tr -d '%'"
+      register: disk_usage
+
+    - name: set information facts
+      set_fact:
+        vm_info:
+          hostname: "{{ ansible_hostname }}"
+          cpu: "{{ cpu_usage.stdout | float | round(2) }}"
+          mem: "{{ mem_usage.stdout | float | round(2) }}"
+          disk: "{{ disk_usage.stdout | float | round(2) }}"
+

@@ -1,0 +1,7 @@
+---
+# defaults file for apache
+log_directory: /var/log/httpd
+port: 80
+apache_package: httpd
+apache_service: httpd
+website_root: /var/www/html

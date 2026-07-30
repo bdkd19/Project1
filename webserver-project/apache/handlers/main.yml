@@ -1,0 +1,6 @@
+---
+# handlers file for apache
+- name: Restart_Apache
+  service:
+    name: httpd
+    state: restarted

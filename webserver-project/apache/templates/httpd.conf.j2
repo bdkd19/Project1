@@ -1,0 +1,17 @@
+ServerRoot "/etc/httpd"
+Listen "{{ port }}"
+
+Include conf.modules.d/*.conf
+IncludeOptional conf.d/*.conf
+
+<IfModule mime_module>
+      TypesConfig /etc/mime.types
+</IfModule>
+
+<VirtualHost *:{{ port }}>
+#ServerAdmin {{ ansible_hostname }}
+DocumentRoot "{{ website_root }}"
+DirectoryIndex index.html
+ErrorLog "{{ log_directory }}/error.log"
+CustomLog "{{ log_directory }}/access.log" combined
+</VirtualHost>

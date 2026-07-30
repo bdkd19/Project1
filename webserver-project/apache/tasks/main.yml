@@ -1,0 +1,69 @@
+---
+# tasks file for apache
+- name: Install the apache webserver 
+  ansible.builtin.yum:
+    name: "{{ apache_package }}"
+    state: present
+
+- name: start the apache service 
+  ansible.builtin.service:
+    name: "{{ apache_service }}"
+    state: started
+    
+- name: Do permit traffic in default zone on port {{ port }}/tcp
+  ansible.posix.firewalld:
+    port: "{{ port }}/tcp"
+    permanent: true
+    state: enabled
+
+- name: apache configuration file
+  ansible.builtin.template:
+    src: httpd.conf.j2 
+    dest: /etc/httpd/conf/
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart_Apache
+
+- name: create log directory
+  ansible.builtin.file:
+    path: "{{ log_directory }}"
+    state: directory
+    owner: apache
+    group: apache
+    mode: '0755'
+
+- name: Copy website
+  copy:
+    src: index.html
+    dest: "{{ website_root }}/index.html"
+    owner: apache
+    group: apache
+    mode: '0644'
+  notify: Restart_Apache
+
+- name: Deploy VirtualHost
+  template:
+    src: httpd.conf.j2 
+    dest: "/etc/httpd/conf.d/httpd.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart_Apache
+
+- name: Set SELinux HTTPD Boolean
+  seboolean:
+    name: httpd_enable_homedirs
+    state: yes
+    persistent: yes
+
+- name: Set SELinux Context
+  command: > 
+    chcon -R -t httpd_sys_content_t {{ website_root }}
+  changed_when: false
+
+- name: Verify website
+  uri:
+    url: "http://localhost"
+    status_code: 200
+

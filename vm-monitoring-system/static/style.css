@@ -93,7 +93,7 @@ button:disabled { color: var(--muted); background: var(--line); cursor: progress
 .alert ul { max-height: 240px; margin: 0; padding-left: 20px; overflow-y: auto; }
 .alert li { padding: 3px 0; }
 
-.notice { color: var(--warning); background: var(--warning-bg); }
+.notice { overflow-wrap: anywhere; color: var(--warning); background: var(--warning-bg); }
 
 /* ---------- Summary cards ---------- */
 
@@ -123,6 +123,23 @@ button:disabled { color: var(--muted); background: var(--line); cursor: progress
 .warning { color: var(--warning); }
 .critical { color: var(--critical); }
 .not-checked { color: var(--muted); }
+
+/* ---------- Search ---------- */
+
+.search { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 14px; }
+
+.search input {
+    flex: 0 1 360px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font: inherit;
+    color: var(--text);
+    background: var(--card);
+}
+
+.search input:focus { border-color: var(--accent); outline: 2px solid var(--accent); }
+.search span { color: var(--muted); }
 
 /* ---------- Hosts table ---------- */
 

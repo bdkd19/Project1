@@ -1,4 +1,4 @@
-{% macro mark(value) %}{% if value is none %}Off{% elif value %}Yes{% else %}No{% endif %}{% endmacro %}
+{% macro mark(value, unknown=false) %}{% if value is none %}{{ "Unknown" if unknown else "Off" }}{% elif value %}Yes{% else %}No{% endif %}{% endmacro %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,6 +20,7 @@
     </header>
 
     {% if error %}<p class="error">Last scan failed: {{ error }}</p>{% endif %}
+    {% for warning in warnings %}<p class="notice"><strong>Warning:</strong> {{ warning }}</p>{% endfor %}
 
     {% set new_hosts = hosts | selectattr('new_since') | list %}
     {% if new_hosts %}
@@ -43,6 +44,11 @@
         <div class="critical"><strong>{{ summary.critical }}</strong>Critical</div>
     </section>
 
+    <div class="search">
+        <input id="search" type="search" placeholder="Search by IP address or reason" aria-label="Search hosts" autocomplete="off">
+        <span id="result-count" role="status"></span>
+    </div>
+
     <table>
         <thead>
             <tr>
@@ -63,36 +69,56 @@
             <tr data-status="{{ host.status }}">
                 <td>{{ host.ip }}</td>
                 <td>{{ mark(host.reachable) }}</td>
-                <td>{{ mark(host.nagios) }}</td>
-                <td>{{ mark(host.zabbix) }}</td>
+                <td>{{ mark(host.nagios, "Nagios" in unknown) }}</td>
+                <td>{{ mark(host.zabbix, "Zabbix" in unknown) }}</td>
                 <td class="{{ host.status | lower | replace(' ', '-') }}">{{ host.status }}</td>
                 <td>{{ host.reason }}</td>
             </tr>
         {% else %}
             <tr><td colspan="6">No hosts to show yet.</td></tr>
         {% endfor %}
-            <tr id="no-match" hidden><td colspan="6">No hosts with this status.</td></tr>
+            <tr id="no-match" hidden><td colspan="6">No hosts match your search or status.</td></tr>
         </tbody>
     </table>
 
     <script>
         const filter = document.getElementById("status-filter");
+        const search = document.getElementById("search");
         const rows = document.querySelectorAll("tr[data-status]");
 
         function applyFilter() {
+            const text = search.value.trim().toLowerCase();
             let visible = 0;
 
             rows.forEach(row => {
-                row.hidden = filter.value !== "" && row.dataset.status !== filter.value;
+                const statusOk = filter.value === "" || row.dataset.status === filter.value;
+                const textOk = row.textContent.toLowerCase().includes(text);
+                row.hidden = !(statusOk && textOk);
                 if (!row.hidden) visible++;
             });
 
             document.getElementById("no-match").hidden = rows.length === 0 || visible > 0;
+            document.getElementById("result-count").textContent = `Showing ${visible} of ${rows.length}`;
         }
 
-        // Remember the choice, because the page refreshes itself
+        // Remember the choices, because the page refreshes itself
         filter.value = sessionStorage.getItem("status") || "";
+        search.value = sessionStorage.getItem("search") || "";
         applyFilter();
+
+        // Continue typing where you were before the refresh
+        if (sessionStorage.getItem("searching")) {
+            search.focus({ preventScroll: true });
+            search.setSelectionRange(search.value.length, search.value.length);
+        }
+
+        search.addEventListener("focus", () => sessionStorage.setItem("searching", "1"));
+        search.addEventListener("blur", () => sessionStorage.removeItem("searching"));
+
+        search.addEventListener("input", () => {
+            sessionStorage.setItem("search", search.value);
+            applyFilter();
+        });
 
         filter.addEventListener("change", () => {
             sessionStorage.setItem("status", filter.value);

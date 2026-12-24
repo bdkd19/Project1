@@ -29,8 +29,53 @@ latest_results = {
     "hosts": [],
     "last_scan": None,
     "error": None,
+    "warnings": [],
+    "unknown": [],
     "scan_status": "Not Started"
 }
+
+
+# Last list read successfully from each source: {name: (ips, time)}
+last_good = {}
+
+
+def fetch_nagios_ips():
+
+    sync_nagios_hosts()
+
+    return get_nagios_ips()
+
+
+def read_source(name, enabled, fetch):
+    """Return (ips, warning). A failing source must not stop the scan."""
+
+    if not enabled:
+
+        print(f"{name} is disabled in config.py. Skipping.")
+
+        return None, None
+
+    try:
+
+        ips = fetch()
+
+    except Exception as error:
+
+        print(f"{name} failed: {error}")
+
+        if name in last_good:
+
+            ips, saved_at = last_good[name]
+
+            return ips, f"{name} failed. Using its list from {saved_at}. {error}"
+
+        return None, f"{name} failed and has no earlier list to use. {error}"
+
+    last_good[name] = (ips, datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+
+    print(f"{name} IPs found: {len(ips)}")
+
+    return ips, None
 
 
 # Main monitoring scan function
@@ -62,35 +107,43 @@ def run_scan():
         print(f"Reachable IPs found: {len(reachable_ips)}")
 
 
-        # STEP 2: Synchronize Nagios configuration using RSYNC
+        # No reply at all usually means this computer is offline. Stop here,
+        # otherwise every monitored VM would wrongly show as Critical.
+        if not reachable_ips:
+
+            raise RuntimeError(
+                "No IP answered ping. Check the VPN or network connection."
+            )
+
+
+        # STEP 2 and 3: Copy the Nagios files, then read them
 
         print("\n[2/5] Synchronizing Nagios Configuration...")
+        print("[3/5] Checking Nagios Inventory...")
 
-        if NAGIOS_ENABLED:
-
-            sync_nagios_hosts()
-
-        else:
-
-            print("Nagios is disabled in config.py. Skipping.")
-
-
-        # STEP 3: Read copied Nagios configuration files
-
-        print("\n[3/5] Checking Nagios Inventory...")
-
-        nagios_ips = get_nagios_ips() if NAGIOS_ENABLED else None
-
-        print(f"Nagios IPs found: {len(nagios_ips or [])}")
+        nagios_ips, nagios_warning = read_source(
+            "Nagios", NAGIOS_ENABLED, fetch_nagios_ips
+        )
 
 
         # STEP 4: Read Zabbix inventory
 
         print("\n[4/5] Checking Zabbix Inventory...")
 
-        zabbix_ips = get_zabbix_ips() if ZABBIX_ENABLED else None
+        zabbix_ips, zabbix_warning = read_source(
+            "Zabbix", ZABBIX_ENABLED, get_zabbix_ips
+        )
 
-        print(f"Zabbix IPs found: {len(zabbix_ips or [])}")
+        warnings = [w for w in (nagios_warning, zabbix_warning) if w]
+
+        # Sources that are turned on but have no list at all
+        unknown = [
+            name for name, enabled, ips in (
+                ("Nagios", NAGIOS_ENABLED, nagios_ips),
+                ("Zabbix", ZABBIX_ENABLED, zabbix_ips)
+            )
+            if enabled and ips is None
+        ]
 
 
         # STEP 5: Compare all results
@@ -100,7 +153,8 @@ def run_scan():
         results = compare_results(
             reachable_ips,
             nagios_ips,
-            zabbix_ips
+            zabbix_ips,
+            incomplete=bool(unknown)
         )
 
         # Mark missing hosts and newly discovered IPs
@@ -120,11 +174,17 @@ def run_scan():
 
             latest_results["error"] = None
 
-            latest_results["scan_status"] = "Completed"
+            latest_results["warnings"] = warnings
+
+            latest_results["unknown"] = unknown
+
+            latest_results["scan_status"] = (
+                "Completed with warnings" if warnings else "Completed"
+            )
 
 
         print("\n====================================")
-        print("Monitoring Scan Completed Successfully")
+        print("Monitoring Scan Completed" + (" With Warnings" if warnings else " Successfully"))
         print("====================================\n")
 
 
@@ -157,6 +217,10 @@ def dashboard():
         error = latest_results["error"]
 
         scan_status = latest_results["scan_status"]
+
+        warnings = latest_results["warnings"]
+
+        unknown = latest_results["unknown"]
 
 
     # Calculate dashboard summary
@@ -193,6 +257,10 @@ def dashboard():
         last_scan=last_scan,
 
         error=error,
+
+        warnings=warnings,
+
+        unknown=unknown,
 
         scan_status=scan_status
 

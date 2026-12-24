@@ -3,20 +3,30 @@ import ipaddress
 from config import NETWORKS
 
 
-def get_status(reachable, sources):
-    """sources: one True/False per enabled monitoring system."""
+def get_status(reachable, sources, incomplete=False):
+    """sources: one True/False per monitoring system that could be read.
+
+    incomplete: a system is turned on but could not be read.
+    """
 
     if not sources:
         return "Not Checked"
 
-    if not reachable or not any(sources):
+    if not reachable:
+        return "Critical"
+
+    # Do not guess while one system is unknown
+    if incomplete:
+        return "Not Checked"
+
+    if not any(sources):
         return "Critical"
 
     return "Healthy" if all(sources) else "Warning"
 
 
-def compare_results(reachable_ips, nagios_ips, zabbix_ips):
-    """Compare ping results with each inventory. None = source disabled."""
+def compare_results(reachable_ips, nagios_ips, zabbix_ips, incomplete=False):
+    """Compare ping results with each inventory. None = disabled or unknown."""
 
     networks = [ipaddress.ip_network(n, strict=False) for n in NETWORKS]
     reachable_ips = set(reachable_ips)
@@ -42,7 +52,8 @@ def compare_results(reachable_ips, nagios_ips, zabbix_ips):
             "zabbix": in_zabbix,
             "status": get_status(
                 reachable,
-                [s for s in (in_nagios, in_zabbix) if s is not None]
+                [s for s in (in_nagios, in_zabbix) if s is not None],
+                incomplete
             )
         })
 

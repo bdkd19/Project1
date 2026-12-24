@@ -8,7 +8,7 @@ from config import NETWORKS, PING_TIMEOUT, MAX_WORKERS
 def ping_ip(ip):
     try:
         result = subprocess.run(
-            ["ping", "-n", "-c", "1", "-W", str(PING_TIMEOUT), ip],
+	    ["ping", "-n", "-c", "2", "-i", "0.5", "-W", str(PING_TIMEOUT), ip],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             timeout=PING_TIMEOUT + 2

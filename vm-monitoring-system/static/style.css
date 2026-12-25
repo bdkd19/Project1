@@ -1,0 +1,317 @@
+/* ---------- Colours ---------- */
+
+:root {
+    color-scheme: light dark;
+    --page: #edf2f5;
+    --card: #ffffff;
+    --text: #10222e;
+    --muted: #536673;
+    --line: #dbe4ea;
+    --hover: #e9f4f8;
+    --band: #0c2f42;
+    --band-text: #b9d3df;
+    --accent: #08708f;
+    --accent-hover: #065870;
+    --healthy: #13713a;
+    --healthy-bg: #dcf5e4;
+    --warning: #914105;
+    --warning-bg: #fdeccb;
+    --critical: #b51a26;
+    --critical-bg: #fde3e4;
+    --shadow: 0 2px 4px rgb(12 47 66 / 8%), 0 10px 24px rgb(12 47 66 / 10%);
+}
+
+/* Follows the dark mode setting of the computer */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --page: #0b141a;
+        --card: #14222b;
+        --text: #e6eff4;
+        --muted: #9bb0bd;
+        --line: #263945;
+        --hover: #1b2e39;
+        --band: #0e3a50;
+        --accent: #0f7fa1;
+        --accent-hover: #1593b9;
+        --healthy: #5fd98e;
+        --healthy-bg: #12382a;
+        --warning: #f5b754;
+        --warning-bg: #3b2c12;
+        --critical: #ff8a90;
+        --critical-bg: #431d23;
+        --shadow: 0 2px 10px rgb(0 0 0 / 35%);
+    }
+}
+
+/* ---------- Page ---------- */
+
+* { box-sizing: border-box; }
+
+body {
+    position: relative;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px 48px;
+    font: 15px/1.5 system-ui, sans-serif;
+    color: var(--text);
+    background: var(--page);
+}
+
+/* Dark band behind the header, across the full window */
+html::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 200px;
+    background: var(--band);
+}
+
+/* ---------- Header ---------- */
+
+header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 28px;
+    color: #fff;
+}
+
+h1 { margin: 0; font-size: 34px; font-weight: 750; line-height: 1.15; letter-spacing: -0.025em; }
+
+header p { margin: 10px 0 0; color: var(--band-text); }
+
+.scan-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 10px;
+    padding: 2px 12px;
+    border-radius: 99px;
+    font-weight: 600;
+    color: #fff;
+    background: rgb(255 255 255 / 15%);
+}
+
+/* Blinking light while a scan is running */
+.scan-state.running::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #5fe39a;
+    animation: blink 1.2s ease-in-out infinite;
+}
+
+@keyframes blink { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .scan-state.running::before { animation: none; } }
+
+/* ---------- Buttons ---------- */
+
+button {
+    padding: 12px 24px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 650;
+    color: #fff;
+    background: var(--accent);
+    cursor: pointer;
+}
+
+button:hover { background: var(--accent-hover); }
+button:focus-visible { outline: 3px solid #5cc8e8; outline-offset: 3px; }
+
+.actions { display: flex; gap: 10px; }
+.actions button { color: #0c2f42; background: #fff; }
+.actions button:hover { background: #d5edf6; }
+.actions button.secondary { border-color: rgb(255 255 255 / 45%); color: #fff; background: transparent; }
+.actions button.secondary:hover { background: rgb(255 255 255 / 14%); }
+.actions button:disabled { color: var(--band-text); background: rgb(255 255 255 / 15%); cursor: progress; }
+
+/* ---------- Summary cards ---------- */
+
+.summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.summary div {
+    padding: 20px 22px;
+    border-radius: 14px;
+    font-weight: 650;
+    color: #fff;
+    box-shadow: var(--shadow);
+}
+
+.summary strong {
+    display: block;
+    font-size: 46px;
+    font-weight: 750;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+}
+
+.summary span { float: right; }
+
+.summary .total { color: var(--text); background: var(--card); }
+.summary .healthy, .health-bar .healthy { background: #157a40; }
+.summary .warning, .health-bar .warning { background: #b45309; }
+.summary .critical, .health-bar .critical { background: #c21f2c; }
+
+/* Share of healthy, warning and critical IPs */
+.health-bar {
+    display: flex;
+    gap: 3px;
+    height: 12px;
+    margin-bottom: 24px;
+    border-radius: 99px;
+    background: var(--line);
+    overflow: hidden;
+}
+
+.health-bar i { min-width: 5px; }
+
+/* ---------- Messages ---------- */
+
+.error, .alert, .notice { margin: 0 0 16px; padding: 14px 18px; border-radius: 12px; }
+
+.error, .alert { background: var(--critical-bg); }
+.error { font-weight: 600; color: var(--critical); overflow-wrap: anywhere; }
+
+.alert { border: 2px solid var(--critical); }
+.alert h2 { margin: 0 0 8px; font-size: 20px; color: var(--critical); }
+.alert ul { max-height: 240px; margin: 0; padding-left: 20px; overflow-y: auto; }
+.alert li { padding: 3px 0; }
+
+.notice { overflow-wrap: anywhere; color: var(--warning); background: var(--warning-bg); }
+
+/* ---------- Search ---------- */
+
+.search { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 24px 0 14px; }
+
+.search input {
+    flex: 0 1 400px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: inherit;
+    color: var(--text);
+    background: var(--card);
+}
+
+.search input:focus, .login input:focus { border-color: var(--accent); outline: 2px solid var(--accent); }
+.search span { font-weight: 600; color: var(--muted); }
+
+/* ---------- Hosts table ---------- */
+
+table {
+    width: 100%;
+    border-spacing: 0;
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+}
+
+th, td { padding: 12px 20px; text-align: left; border-bottom: 1px solid var(--line); }
+
+/* Column names stay visible while scrolling */
+th {
+    position: sticky;
+    top: 0;
+    font-size: 14px;
+    white-space: nowrap;
+    color: #fff;
+    background: var(--band);
+}
+
+th:first-child { border-top-left-radius: 14px; }
+th:last-child { border-top-right-radius: 14px; }
+
+/* Status menu in the column heading */
+th select {
+    margin: -6px 0 -6px -10px;
+    padding: 6px 8px;
+    border: 1px solid rgb(255 255 255 / 40%);
+    border-radius: 8px;
+    font: inherit;
+    color: #fff;
+    background: var(--band);
+    cursor: pointer;
+}
+
+th select:hover { border-color: #fff; }
+th select:focus-visible { outline: 2px solid #5cc8e8; outline-offset: 1px; }
+
+tbody tr:hover { background: var(--hover); }
+tbody tr:last-child td { border-bottom: 0; }
+
+td:first-child { font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+td:last-child { color: var(--muted); }
+
+.yes { font-weight: 600; color: var(--healthy); }
+.no { font-weight: 700; color: var(--critical); }
+.off { color: var(--muted); }
+
+.badge {
+    display: inline-block;
+    min-width: 92px;
+    margin-left: -10px;
+    padding: 3px 14px;
+    border-radius: 99px;
+    font-weight: 650;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.badge.healthy { color: var(--healthy); background: var(--healthy-bg); }
+.badge.warning { color: var(--warning); background: var(--warning-bg); }
+.badge.critical { color: var(--critical); background: var(--critical-bg); }
+.badge.not-checked { color: var(--muted); background: var(--line); }
+
+td[colspan] { padding: 44px; font-size: 15px; font-weight: 400; text-align: center; color: var(--muted); }
+
+/* ---------- Login page ---------- */
+
+html:has(.login-page), .login-page { background: var(--band); }
+
+.login {
+    max-width: 420px;
+    margin: 9vh auto 0;
+    padding: 38px;
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 35%);
+}
+
+.login > p:first-of-type { margin: 8px 0 24px; color: var(--muted); }
+.login label { display: block; margin-bottom: 6px; font-weight: 650; }
+
+.login input {
+    width: 100%;
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: inherit;
+    color: var(--text);
+    background: var(--page);
+}
+
+.login button { width: 100%; margin-top: 4px; }
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 700px) {
+    body { padding: 20px 14px 32px; }
+    html::before { height: 300px; }
+    .summary { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .summary div { padding: 16px; }
+    .summary strong { font-size: 36px; }
+    table { display: block; overflow-x: auto; }
+    td { white-space: nowrap; }
+}
